@@ -66,17 +66,28 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 ### L2CAP PSM — CONFIRMED (widely documented)
 - `0x1001` (OpenPods and others).
 
-### Handshake / enable-notifications / battery — UNVERIFIED
-- The exact handshake and "set specific features" packets, and the **battery notification layout**
-  (reported elsewhere as 18th byte = component, 20th = level, 21st = status) were **not** obtainable
-  from a fetchable source in this pass. `AapMessages.TryParseBattery` stays gated off.
-- Next: read LibrePods' full `AAP Definitions.md` (repo moved; locate the current path/tag).
+### Handshake / notifications — CONFIRMED (LibrePods `docs/AAP Definitions.md`)
+- Handshake: `00 00 04 00 01 00 02 00 00 00 00 00 00 00 00 00` (must be sent first).
+- Request notifications: `04 00 04 00 0F 00 FF FF FE FF` (enables battery/status/noise events).
+
+### Battery notification — CONFIRMED (LibrePods `docs/AAP Definitions.md` + `linux/battery.hpp`)
+```
+04 00 04 00 04 00 | count | count × ( type | 01 | level | status | 01 )
+```
+- `count` at byte `[6]` (≤ 3); total length must be `7 + 5·count`.
+- type: Headset=0x01 (AirPods Max), Right=0x02, Left=0x04, Case=0x08.
+- level = 0–100 percent; status: Charging=0x01, Discharging=0x02, Disconnected=0x04.
+- Example `04 00 04 00 04 00 03 02 01 64 02 01 04 01 63 01 01 08 01 11 02 01`
+  → Right 100%, Left 99%, Case 17%.
+- Implemented and tested in `AapMessages.TryParseBattery` (no longer gated).
 
 ---
 
-## What's left to unlock real battery readout
+## What's left
 
-- **Galaxy: DONE** — message IDs, CRC, noise-control values and battery offsets are confirmed and
-  wired in. Remaining: the extended 2-byte Size field for the newest models (Buds2 Pro / Buds3).
-- **AirPods:** full AAP battery packet layout + handshake from LibrePods `AAP Definitions.md`
-  (repo moved; locate the current path/tag). Noise control + PSM are already confirmed.
+- **Galaxy: battery + commands DONE** (confirmed & wired). Remaining: the extended 2-byte Size
+  field for the newest models (Buds2 Pro / Buds3).
+- **AirPods: battery + commands DONE** (confirmed & wired). Remaining: parsing the noise-control
+  *state* from incoming notifications, and the "set specific features" packet for Pro 2 extras.
+- Both: real Bluetooth transport is Linux-only so far (Windows/macOS backends pending); devices are
+  not yet wired into the UI (still mock); RFCOMM channel discovery via SDP still TODO.

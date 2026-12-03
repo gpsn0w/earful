@@ -34,10 +34,29 @@ public class AapMessagesTests
     }
 
     [Fact]
-    public void TryParseBattery_IsGatedOff_UntilVerified()
+    public void TryParseBattery_ParsesDocumentedExample()
     {
-        // We must never surface fabricated battery values; parsing stays disabled for now.
-        Assert.False(AapMessages.TryParseBattery(new byte[] { 0x04, 0x00, 0x04, 0x00 }, out var battery));
-        Assert.Equal(BatteryStatus.Empty, battery);
+        // From LibrePods AAP Definitions: Right=100%, Left=99%, Case=17% (0x11).
+        var packet = new byte[]
+        {
+            0x04, 0x00, 0x04, 0x00, 0x04, 0x00, 0x03,
+            0x02, 0x01, 0x64, 0x02, 0x01, // Right 100, discharging
+            0x04, 0x01, 0x63, 0x01, 0x01, // Left 99, charging
+            0x08, 0x01, 0x11, 0x02, 0x01, // Case 17
+        };
+
+        Assert.True(AapMessages.TryParseBattery(packet, out var battery));
+        Assert.Equal(99, battery.Left);
+        Assert.Equal(100, battery.Right);
+        Assert.Equal(17, battery.Case);
+    }
+
+    [Fact]
+    public void TryParseBattery_RejectsWrongPrefixOrSize()
+    {
+        Assert.False(AapMessages.TryParseBattery(new byte[] { 0x00, 0x01, 0x02 }, out _));
+        // Correct prefix + count=1 but truncated body:
+        Assert.False(AapMessages.TryParseBattery(
+            new byte[] { 0x04, 0x00, 0x04, 0x00, 0x04, 0x00, 0x01, 0x02, 0x01 }, out _));
     }
 }
