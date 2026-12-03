@@ -75,11 +75,22 @@ public sealed class AirPodsDevice : IBudsDevice, IAsyncDisposable
 
     private void HandlePacket(ReadOnlySpan<byte> packet)
     {
-        if (!AapMessages.TryParseBattery(packet, out var battery))
-            return;
+        var changed = false;
 
-        Battery = battery;
-        StateChanged?.Invoke(this, EventArgs.Empty);
+        if (AapMessages.TryParseBattery(packet, out var battery))
+        {
+            Battery = battery;
+            changed = true;
+        }
+
+        if (AapMessages.TryParseNoiseControl(packet, out var mode))
+        {
+            NoiseControl = mode;
+            changed = true;
+        }
+
+        if (changed)
+            StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public async ValueTask DisposeAsync()

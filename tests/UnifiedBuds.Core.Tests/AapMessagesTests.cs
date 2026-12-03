@@ -51,6 +51,26 @@ public class AapMessagesTests
         Assert.Equal(17, battery.Case);
     }
 
+    [Theory]
+    [InlineData(NoiseControlMode.Off)]
+    [InlineData(NoiseControlMode.NoiseCancelling)]
+    [InlineData(NoiseControlMode.Transparency)]
+    [InlineData(NoiseControlMode.Adaptive)]
+    public void NoiseControl_SetThenParse_RoundTrips(NoiseControlMode mode)
+    {
+        // AirPods send the same packet format for the set command and the change notification.
+        var packet = AapMessages.BuildSetNoiseControl(mode);
+        Assert.True(AapMessages.TryParseNoiseControl(packet, out var parsed));
+        Assert.Equal(mode, parsed);
+    }
+
+    [Fact]
+    public void TryParseNoiseControl_RejectsBatteryPacket()
+    {
+        var battery = new byte[] { 0x04, 0x00, 0x04, 0x00, 0x04, 0x00, 0x01, 0x02, 0x01, 0x64, 0x02, 0x01 };
+        Assert.False(AapMessages.TryParseNoiseControl(battery, out _));
+    }
+
     [Fact]
     public void TryParseBattery_RejectsWrongPrefixOrSize()
     {

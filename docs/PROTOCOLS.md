@@ -43,6 +43,8 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 ### Noise control values — CONFIRMED (GalaxyBudsClient `NoiseControlModes`)
 - Off = 0, **NoiseReduction (ANC) = 1**, **AmbientSound (Transparency) = 2**, Adaptive = 3.
 - **Correction applied:** earlier code had ANC and Transparency swapped (ANC=2, Transparency=1).
+- Current state arrives via `NOISE_CONTROLS_UPDATE` = 119 (**0x77**), payload `[0]` = the same mode
+  value. Read by `GalaxyBudsMessages.TryParseNoiseControl` (tested).
 
 ### Battery offsets — CONFIRMED (GalaxyBudsClient status decoders)
 - `STATUS_UPDATED` payload: `[1]`=BatteryLeft (0–100), `[2]`=BatteryRight; newer models also carry
@@ -62,6 +64,8 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 - **Correction applied:** earlier code inserted a spurious `0x01` selector and produced 12 bytes.
   `AapMessages.BuildSetNoiseControl` now emits the correct 11-byte packet (tested).
 - Source: rithvikvibhu gist ("set transparency" → `…0D 03 00 00 00`); LibrePods mode table.
+- The AirPods send the **same 11-byte packet** as a notification when the mode changes (stem or
+  phone). Read by `AapMessages.TryParseNoiseControl` (tested).
 
 ### L2CAP PSM — CONFIRMED (widely documented)
 - `0x1001` (OpenPods and others).
@@ -85,9 +89,9 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 
 ## What's left
 
-- **Galaxy: battery + commands DONE** (confirmed & wired). Remaining: the extended 2-byte Size
-  field for the newest models (Buds2 Pro / Buds3).
-- **AirPods: battery + commands DONE** (confirmed & wired). Remaining: parsing the noise-control
-  *state* from incoming notifications, and the "set specific features" packet for Pro 2 extras.
-- Both: real Bluetooth transport is Linux-only so far (Windows/macOS backends pending); devices are
-  not yet wired into the UI (still mock); RFCOMM channel discovery via SDP still TODO.
+- **Galaxy: battery + set/read noise control DONE** (confirmed & wired). Remaining: the extended
+  2-byte Size field for the newest models (Buds2 Pro / Buds3).
+- **AirPods: battery + set/read noise control DONE** (confirmed & wired). Remaining: the
+  "set specific features" packet for Pro 2 extras; Adaptive Audio noise level (0–100).
+- Both: real Bluetooth transport + device scanning are Linux-only so far (Windows/macOS backends
+  pending); RFCOMM channel discovery via SDP still TODO (defaults to channel 1).

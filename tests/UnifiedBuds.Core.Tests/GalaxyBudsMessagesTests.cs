@@ -20,4 +20,21 @@ public class GalaxyBudsMessagesTests
         Assert.Single(payload);
         Assert.Equal(expectedValue, payload[0]);
     }
+
+    [Theory]
+    [InlineData((byte)0, NoiseControlMode.Off)]
+    [InlineData((byte)1, NoiseControlMode.NoiseCancelling)]
+    [InlineData((byte)2, NoiseControlMode.Transparency)]
+    [InlineData((byte)3, NoiseControlMode.Adaptive)]
+    public void TryParseNoiseControl_ReadsUpdatePayload(byte value, NoiseControlMode expected)
+    {
+        Assert.True(GalaxyBudsMessages.TryParseNoiseControl(
+            GalaxyBudsMessages.MsgIdNoiseControlsUpdate, new[] { value }, out var mode));
+        Assert.Equal(expected, mode);
+    }
+
+    [Fact]
+    public void TryParseNoiseControl_IgnoresOtherMessageIds()
+        => Assert.False(GalaxyBudsMessages.TryParseNoiseControl(
+            GalaxyBudsMessages.MsgIdStatusUpdated, new byte[] { 1 }, out _));
 }

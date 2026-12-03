@@ -66,6 +66,20 @@ public static class AapMessages
         _ => 1,
     };
 
+    /// <summary>
+    /// Reads the current noise-control mode from an incoming AAP notification. AirPods send the
+    /// SAME 11-byte packet as the set command (04 00 04 00 09 00 0D [mode] 00 00 00) when the mode
+    /// changes (via the stem or the connected device). CONFIRMED (LibrePods AAP docs).
+    /// </summary>
+    public static bool TryParseNoiseControl(ReadOnlySpan<byte> packet, out NoiseControlMode mode)
+    {
+        mode = NoiseControlMode.Off;
+        if (packet.Length != NoiseControlPrefix.Length + 4) return false; // 11 bytes
+        if (!packet.StartsWith(NoiseControlPrefix)) return false;
+        mode = ParseMode(packet[NoiseControlPrefix.Length]);
+        return true;
+    }
+
     /// <summary>Maps an AAP wire value back to a unified mode.</summary>
     public static NoiseControlMode ParseMode(byte value) => value switch
     {

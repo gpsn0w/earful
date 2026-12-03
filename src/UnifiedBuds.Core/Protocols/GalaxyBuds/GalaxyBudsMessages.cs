@@ -17,9 +17,11 @@ public static class GalaxyBudsMessages
     public const string SppUuid = "00001101-0000-1000-8000-00805f9b34fb";
 
     // CONFIRMED from GalaxyBudsClient source (GalaxyBudsClient/Message/SppMessageEnums.cs):
-    //   STATUS_UPDATED = 96 (0x60), EXTENDED_STATUS_UPDATED = 97 (0x61), NOISE_CONTROLS = 120 (0x78).
+    //   STATUS_UPDATED = 96 (0x60), EXTENDED_STATUS_UPDATED = 97 (0x61),
+    //   NOISE_CONTROLS_UPDATE = 119 (0x77), NOISE_CONTROLS = 120 (0x78).
     public const byte MsgIdStatusUpdated = 0x60;
     public const byte MsgIdExtendedStatusUpdated = 0x61;
+    public const byte MsgIdNoiseControlsUpdate = 0x77;
     public const byte MsgIdSetNoiseControls = 0x78;
 
     /// <summary>
@@ -38,6 +40,32 @@ public static class GalaxyBudsMessages
         };
 
         return GalaxyBudsFrame.Encode(MsgIdSetNoiseControls, new[] { value });
+    }
+
+    /// <summary>Maps a NOISE_CONTROLS value back to a unified mode (inverse of the send mapping).</summary>
+    public static NoiseControlMode ParseNoiseControlValue(byte value) => value switch
+    {
+        0 => NoiseControlMode.Off,
+        1 => NoiseControlMode.NoiseCancelling, // NoiseReduction
+        2 => NoiseControlMode.Transparency,    // AmbientSound
+        3 => NoiseControlMode.Adaptive,
+        _ => NoiseControlMode.Off,
+    };
+
+    /// <summary>
+    /// Reads the current noise-control mode from a NOISE_CONTROLS_UPDATE (0x77) payload,
+    /// whose byte [0] is the mode (GalaxyBudsClient NoiseControlUpdateDecoder).
+    /// </summary>
+    public static bool TryParseNoiseControl(byte messageId, ReadOnlySpan<byte> payload, out NoiseControlMode mode)
+    {
+        if (messageId == MsgIdNoiseControlsUpdate && payload.Length >= 1)
+        {
+            mode = ParseNoiseControlValue(payload[0]);
+            return true;
+        }
+
+        mode = NoiseControlMode.Off;
+        return false;
     }
 
     /// <summary>
