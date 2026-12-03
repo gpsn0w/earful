@@ -5,9 +5,8 @@ namespace UnifiedBuds.Core.Protocols.GalaxyBuds;
 ///
 /// Known-answer: Compute("123456789") == 0x31C3.
 ///
-/// NOTE: the Galaxy Buds wire protocol's exact CRC parameters must be confirmed against the
-/// GalaxyBudsClient reference per model before trusting this on real hardware. The framing and
-/// this implementation are unit-tested for self-consistency regardless.
+/// CONFIRMED: matches GalaxyBudsClient's Crc16 (table polynomial 0x1021, init 0x0000, MSB-first),
+/// emitted little-endian over MsgId + Payload. Verified against its source.
 /// </summary>
 public static class Crc16
 {

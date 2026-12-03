@@ -8,11 +8,11 @@ namespace UnifiedBuds.Core.Protocols.GalaxyBuds;
 /// where <c>Size</c> counts MsgId + Payload + CRC, and the CRC (CRC-16/CCITT) is computed over
 /// MsgId + Payload only. Type is 0 for a request, 1 for a response.
 ///
-/// VERIFIED against the spec: preamble 0xFE, postamble 0xEE, the Type byte, the 1-byte Size that
-/// counts msgId+payload+crc, and CRC coverage (msgId+payload).
-/// NOT fully verified: newer ("extended") Buds models use a 2-BYTE Size field — this implements the
-/// 1-byte form; and the spec does not state the CRC polynomial/init or byte order (we use CRC-16/
-/// CCITT XMODEM, LE) — confirm against ThePBone's CRC gist before trusting on hardware.
+/// CONFIRMED (spec + GalaxyBudsClient source): preamble 0xFE, postamble 0xEE, the Type byte, the
+/// 1-byte Size counting msgId+payload+crc, CRC coverage (msgId+payload), and CRC-16/CCITT XMODEM
+/// emitted little-endian.
+/// NOT handled yet: newer ("extended") Buds models use a 2-BYTE Size field — this implements the
+/// 1-byte form only.
 /// </summary>
 public static class GalaxyBudsFrame
 {

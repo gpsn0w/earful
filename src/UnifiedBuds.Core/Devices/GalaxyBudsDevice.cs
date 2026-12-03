@@ -94,11 +94,10 @@ public sealed class GalaxyBudsDevice : IBudsDevice, IAsyncDisposable
 
     private void HandleMessage(byte msgId, byte[] payload)
     {
-        if (!GalaxyBudsMessages.TryParseStatus(msgId, payload, out var battery, out var noise))
+        if (!GalaxyBudsMessages.TryParseBattery(msgId, payload, out var battery))
             return;
 
         Battery = battery;
-        NoiseControl = noise;
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 

@@ -8,8 +8,8 @@ public class GalaxyBudsMessagesTests
 {
     [Theory]
     [InlineData(NoiseControlMode.Off, 0)]
-    [InlineData(NoiseControlMode.Transparency, 1)]
-    [InlineData(NoiseControlMode.NoiseCancelling, 2)]
+    [InlineData(NoiseControlMode.NoiseCancelling, 1)]
+    [InlineData(NoiseControlMode.Transparency, 2)]
     [InlineData(NoiseControlMode.Adaptive, 3)]
     public void BuildSetNoiseControl_ProducesDecodableFrame(NoiseControlMode mode, byte expectedValue)
     {

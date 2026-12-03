@@ -40,4 +40,34 @@ public class GalaxyBudsBatteryTests
         Assert.Equal(BatteryStatus.Empty, GalaxyBudsMessages.ReadBasicStatusBattery(new byte[] { 0x01 }));
         Assert.Equal(BatteryStatus.Empty, GalaxyBudsMessages.ReadExtendedStatusBattery(new byte[] { 0x01, 0x02 }));
     }
+
+    [Fact]
+    public void BasicStatus_NewerModel_ReadsCaseAtOffset6()
+    {
+        // [0]=Revision, [1]=L, [2]=R, [3]=coupled, [4]=mainConn, [5]=placement, [6]=case, [7]=charging
+        var payload = new byte[] { 0x01, 82, 79, 0x01, 0x00, 0x00, 95, 0x00 };
+        var battery = GalaxyBudsMessages.ReadBasicStatusBattery(payload);
+
+        Assert.Equal(82, battery.Left);
+        Assert.Equal(79, battery.Right);
+        Assert.Equal(95, battery.Case);
+    }
+
+    [Theory]
+    [InlineData((byte)0x60)] // STATUS_UPDATED
+    [InlineData((byte)0x61)] // EXTENDED_STATUS_UPDATED
+    public void TryParseBattery_RecognisesStatusIds(byte messageId)
+    {
+        var payload = new byte[] { 10, 20, 30, 40, 50, 60, 70, 80 };
+        Assert.True(GalaxyBudsMessages.TryParseBattery(messageId, payload, out var battery));
+        Assert.NotNull(battery.Left);
+        Assert.NotNull(battery.Right);
+    }
+
+    [Fact]
+    public void TryParseBattery_IgnoresUnknownId()
+    {
+        Assert.False(GalaxyBudsMessages.TryParseBattery(0x01, new byte[] { 1, 2, 3, 4 }, out var battery));
+        Assert.Equal(BatteryStatus.Empty, battery);
+    }
 }

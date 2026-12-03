@@ -29,25 +29,26 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 - **Correction applied:** earlier code used Postamble `0xDC`, a 2-byte size, and no Type byte.
   All three were wrong; `GalaxyBudsFrame` now matches the spec.
 
-### Frame — UNVERIFIED
+### CRC — CONFIRMED (GalaxyBudsClient `Utils/Crc16.cs`)
+- CRC-16/CCITT "XMODEM" (table poly 0x1021, init 0x0000, MSB-first), over MsgId + Payload,
+  emitted **little-endian**. Our `Crc16` matches it (known-answer "123456789" → 0x31C3).
+
+### Frame — not yet handled
 - Newer ("extended") models use a **2-byte** Size field. We implement the 1-byte form only.
-- CRC-16/CCITT is named by the spec, but **polynomial, init value and byte order are not given**.
-  We use XMODEM (poly 0x1021, init 0x0000), little-endian — confirm against ThePBone's CRC gist
-  (https://gist.github.com/ThePBone/435b625418945592d7a0a3f04adc67b0).
 
-### Battery offsets — CONFIRMED
-- `STATUS_UPDATED` payload: `[0]`=EarType, `[1]`=BatteryLeft (0–100), `[2]`=BatteryRight.
-- `EXTENDED_STATUS_UPDATED` payload: `[1]`=EarType, `[2]`=BatteryLeft, `[3]`=BatteryRight.
-- Neither message carries the **case** battery; it comes in a separate message not laid out here.
+### Message IDs — CONFIRMED (GalaxyBudsClient `Message/SppMessageEnums.cs`)
+- `STATUS_UPDATED` = 96 (**0x60**), `EXTENDED_STATUS_UPDATED` = 97 (**0x61**),
+  `NOISE_CONTROLS` = 120 (**0x78**). `TryParseBattery` now dispatches on these.
+
+### Noise control values — CONFIRMED (GalaxyBudsClient `NoiseControlModes`)
+- Off = 0, **NoiseReduction (ANC) = 1**, **AmbientSound (Transparency) = 2**, Adaptive = 3.
+- **Correction applied:** earlier code had ANC and Transparency swapped (ANC=2, Transparency=1).
+
+### Battery offsets — CONFIRMED (GalaxyBudsClient status decoders)
+- `STATUS_UPDATED` payload: `[1]`=BatteryLeft (0–100), `[2]`=BatteryRight; newer models also carry
+  `[6]`=BatteryCase (read when the payload is long enough).
+- `EXTENDED_STATUS_UPDATED` payload: `[2]`=BatteryLeft, `[3]`=BatteryRight.
 - Implemented in `GalaxyBudsMessages.ReadBasicStatusBattery` / `ReadExtendedStatusBattery` (tested).
-
-### Message IDs — UNVERIFIED
-- The spec lists only symbolic names (`MSG_ID_STATUS_UPDATED`, `MSG_ID_EXTENDED_STATUS_UPDATED`,
-  `MSG_ID_SET_AMBIENT_MODE`, …) with **no numeric values**. Our numeric constants are placeholders;
-  pull the real values from GalaxyBudsClient's `MsgIds`. Until then, incoming status frames can't be
-  recognised by ID, so `TryParseStatus` stays gated.
-- Older Buds use `SET_AMBIENT_MODE` (ambient on/off); the Buds2 Pro 3-way noise control is a newer
-  message not in this spec.
 
 ---
 
@@ -75,6 +76,7 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 
 ## What's left to unlock real battery readout
 
-1. Galaxy: numeric message IDs from GalaxyBudsClient `MsgIds` → wire into `TryParseStatus`.
-2. Galaxy: confirm CRC poly/init and the extended 2-byte size for Buds2 Pro.
-3. AirPods: full AAP battery packet layout + handshake from LibrePods `AAP Definitions.md`.
+- **Galaxy: DONE** — message IDs, CRC, noise-control values and battery offsets are confirmed and
+  wired in. Remaining: the extended 2-byte Size field for the newest models (Buds2 Pro / Buds3).
+- **AirPods:** full AAP battery packet layout + handshake from LibrePods `AAP Definitions.md`
+  (repo moved; locate the current path/tag). Noise control + PSM are already confirmed.
