@@ -1,3 +1,4 @@
+using UnifiedBuds.Core.Devices;
 using UnifiedBuds.Core.Protocols.GalaxyBuds;
 using Xunit;
 
