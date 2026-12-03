@@ -22,13 +22,15 @@ public class AapMessagesTests
     {
         var packet = AapMessages.BuildSetNoiseControl(NoiseControlMode.NoiseCancelling);
 
+        // Confirmed: 04 00 04 00 09 00 0D [mode] 00 00 00  (11 bytes), ANC mode = 0x02.
         var expected = new byte[]
         {
             0x04, 0x00, 0x04, 0x00, 0x09, 0x00, 0x0D, // prefix
-            0x01, 0x02,                               // selector + ANC value
+            0x02,                                     // ANC mode
             0x00, 0x00, 0x00,                         // trailing
         };
         Assert.Equal(expected, packet);
+        Assert.Equal(11, packet.Length);
     }
 
     [Fact]

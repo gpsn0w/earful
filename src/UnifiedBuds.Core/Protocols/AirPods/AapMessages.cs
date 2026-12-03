@@ -8,10 +8,12 @@ namespace UnifiedBuds.Core.Protocols.AirPods;
 /// Transport: Bluetooth L2CAP, PSM 0x1001. After the channel opens, send <see cref="Handshake"/>,
 /// then <see cref="SetNotifications"/> to start receiving battery/status packets.
 ///
-/// WARNING: packet layouts are reverse-engineered and best-effort. Command bytes and mode values
-/// below **must be verified** against a real device / the community references (LibrePods, OpenPods,
-/// AirStatus) before trusting on hardware. Parsing of incoming battery packets is gated off until
-/// confirmed, so we never surface fabricated values. Mode mapping is unit-tested for round-trips.
+/// Verification status (community references — LibrePods, rithvikvibhu AAP docs):
+///   CONFIRMED: the noise-control command 04 00 04 00 09 00 0D [mode] 00 00 00, and the mode
+///              values Off=1, NoiseCancellation=2, Transparency=3, Adaptive=4.
+///   UNVERIFIED: the Handshake and SetNotifications packets, and the battery-notification layout.
+///              Battery parsing is gated off until confirmed, so we never surface fabricated values.
+/// The PSM 0x1001 is the widely-documented AAP L2CAP PSM (OpenPods).
 /// </summary>
 public static class AapMessages
 {
@@ -33,13 +35,15 @@ public static class AapMessages
     private static readonly byte[] NoiseControlPrefix =
         { 0x04, 0x00, 0x04, 0x00, 0x09, 0x00, 0x0D };
 
-    /// <summary>Builds the AAP packet that sets the noise-control mode.</summary>
+    /// <summary>
+    /// Builds the AAP noise-control packet. CONFIRMED format (LibrePods / rithvikvibhu AAP docs):
+    ///   04 00 04 00 09 00 0D [mode] 00 00 00   — 11 bytes, mode immediately after 0x0D.
+    /// </summary>
     public static byte[] BuildSetNoiseControl(NoiseControlMode mode)
     {
-        var packet = new byte[NoiseControlPrefix.Length + 5];
+        var packet = new byte[NoiseControlPrefix.Length + 4]; // 7 prefix + mode(1) + 3 trailing 0x00 = 11
         NoiseControlPrefix.CopyTo(packet, 0);
-        packet[NoiseControlPrefix.Length] = 0x01;
-        packet[NoiseControlPrefix.Length + 1] = MapMode(mode);
+        packet[NoiseControlPrefix.Length] = MapMode(mode);
         // remaining three bytes stay 0x00
         return packet;
     }

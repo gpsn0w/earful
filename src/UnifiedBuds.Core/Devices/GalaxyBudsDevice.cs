@@ -71,7 +71,7 @@ public sealed class GalaxyBudsDevice : IBudsDevice, IAsyncDisposable
     {
         while (true)
         {
-            var som = _rx.IndexOf(GalaxyBudsFrame.StartOfMessage);
+            var som = _rx.IndexOf(GalaxyBudsFrame.Preamble);
             if (som < 0)
             {
                 _rx.Clear();
