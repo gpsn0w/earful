@@ -25,4 +25,7 @@ public sealed class LinuxBluetoothBackend : IBluetoothBackend
 
     public Task<IBluetoothChannel> OpenChannelAsync(string address, CancellationToken ct = default)
         => Task.Run<IBluetoothChannel>(() => BlueZRfcommChannel.Connect(address, _rfcommChannel), ct);
+
+    public Task<IBluetoothChannel> OpenL2capChannelAsync(string address, int psm, CancellationToken ct = default)
+        => Task.Run<IBluetoothChannel>(() => BlueZL2capChannel.Connect(address, psm), ct);
 }

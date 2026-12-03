@@ -12,8 +12,11 @@ public interface IBluetoothBackend
     /// <summary>Discovers currently connected audio devices that look like supported earbuds.</summary>
     Task<IReadOnlyList<BluetoothDeviceInfo>> ScanConnectedAsync(CancellationToken ct = default);
 
-    /// <summary>Opens a raw data channel (e.g. RFCOMM/L2CAP) to a device for protocol exchange.</summary>
+    /// <summary>Opens an RFCOMM (SPP) channel to a device — used by Galaxy Buds.</summary>
     Task<IBluetoothChannel> OpenChannelAsync(string address, CancellationToken ct = default);
+
+    /// <summary>Opens an L2CAP channel on a given PSM — used by AirPods (AAP, PSM 0x1001).</summary>
+    Task<IBluetoothChannel> OpenL2capChannelAsync(string address, int psm, CancellationToken ct = default);
 }
 
 public readonly record struct BluetoothDeviceInfo(string Address, string Name, string? Vendor);
