@@ -7,4 +7,9 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- BlueZ enumeration over D-Bus (Linux). Cross-platform assembly; used only at runtime on Linux. -->
+    <PackageReference Include="Tmds.DBus" Version="0.21.2" />
+  </ItemGroup>
+
 </Project>

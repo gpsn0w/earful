@@ -36,9 +36,16 @@ public sealed class MainWindowViewModel : ViewModelBase
         IsLoading = true;
         Devices.Clear();
 
-        var devices = await _provider.GetDevicesAsync();
-        foreach (var d in devices)
-            Devices.Add(new BudsDeviceViewModel(d));
+        try
+        {
+            var devices = await _provider.GetDevicesAsync();
+            foreach (var d in devices)
+                Devices.Add(new BudsDeviceViewModel(d));
+        }
+        catch
+        {
+            // Scanning failed (no Bluetooth, no permission, no D-Bus…) — show the no-devices hint.
+        }
 
         IsLoading = false;
         OnPropertyChanged(nameof(HasNoDevices));

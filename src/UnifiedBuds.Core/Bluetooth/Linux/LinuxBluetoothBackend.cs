@@ -1,9 +1,11 @@
 using System.Runtime.Versioning;
+using Tmds.DBus;
 
 namespace UnifiedBuds.Core.Bluetooth.Linux;
 
 /// <summary>
-/// BlueZ-backed Bluetooth access for Linux. Opening a channel uses <see cref="BlueZRfcommChannel"/>.
+/// BlueZ-backed Bluetooth access for Linux. Enumeration uses the ObjectManager over the system
+/// D-Bus; channels use <see cref="BlueZRfcommChannel"/> / <see cref="BlueZL2capChannel"/>.
 /// </summary>
 [SupportedOSPlatform("linux")]
 public sealed class LinuxBluetoothBackend : IBluetoothBackend
@@ -16,11 +18,30 @@ public sealed class LinuxBluetoothBackend : IBluetoothBackend
     /// </param>
     public LinuxBluetoothBackend(int rfcommChannel = 1) => _rfcommChannel = rfcommChannel;
 
-    public Task<IReadOnlyList<BluetoothDeviceInfo>> ScanConnectedAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<BluetoothDeviceInfo>> ScanConnectedAsync(CancellationToken ct = default)
     {
-        // TODO: enumerate connected devices through BlueZ over D-Bus (org.bluez, Adapter1/Device1).
-        IReadOnlyList<BluetoothDeviceInfo> none = Array.Empty<BluetoothDeviceInfo>();
-        return Task.FromResult(none);
+        var devices = new List<BluetoothDeviceInfo>();
+
+        var manager = Connection.System.CreateProxy<IBlueZObjectManager>("org.bluez", ObjectPath.Root);
+        var objects = await manager.GetManagedObjectsAsync().ConfigureAwait(false);
+
+        foreach (var entry in objects)
+        {
+            if (!entry.Value.TryGetValue("org.bluez.Device1", out var props))
+                continue;
+            if (!(props.TryGetValue("Connected", out var connected) && connected is true))
+                continue;
+            if (!(props.TryGetValue("Address", out var addr) && addr is string address))
+                continue;
+
+            var name = (props.TryGetValue("Alias", out var alias) ? alias as string : null)
+                       ?? (props.TryGetValue("Name", out var n) ? n as string : null)
+                       ?? address;
+
+            devices.Add(new BluetoothDeviceInfo(address, name, null));
+        }
+
+        return devices;
     }
 
     public Task<IBluetoothChannel> OpenChannelAsync(string address, CancellationToken ct = default)
