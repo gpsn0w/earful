@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:UnifiedBuds.App.ViewModels"
+        x:Class="UnifiedBuds.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Width="480" Height="320"
+        WindowStartupLocation="CenterScreen"
+        Title="UnifiedBuds">
+
+  <StackPanel Margin="24" Spacing="16" VerticalAlignment="Center">
+    <TextBlock Text="UnifiedBuds" FontSize="28" FontWeight="Bold" />
+    <TextBlock Text="{Binding Greeting}" TextWrapping="Wrap" />
+  </StackPanel>
+
+</Window>

@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+artifacts/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build output
+publish/
+*.binlog
