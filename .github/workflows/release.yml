@@ -80,16 +80,18 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-latest
+    # Intel runner: far more available than the arm64 queue. The x64 .dmg runs on
+    # Apple Silicon too via Rosetta 2.
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Publish (self-contained, arm64)
+      - name: Publish (self-contained, x64)
         run: >
           dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
-          -c Release -r osx-arm64 -f net8.0 --self-contained true -o out/osx
+          -c Release -r osx-x64 -f net8.0 --self-contained true -o out/osx
       - name: Build .app bundle and .dmg
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -103,11 +105,11 @@ jobs:
           cp -R "$APP" dmgroot/
           ln -s /Applications dmgroot/Applications
           hdiutil create -volname UnifiedBuds -srcfolder dmgroot -ov -format UDZO \
-            "UnifiedBuds-${VERSION}-osx-arm64.dmg"
+            "UnifiedBuds-${VERSION}-osx-x64.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: UnifiedBuds-*-osx-arm64.dmg
+          path: UnifiedBuds-*-osx-x64.dmg
 
   release:
     if: github.ref_type == 'tag'
