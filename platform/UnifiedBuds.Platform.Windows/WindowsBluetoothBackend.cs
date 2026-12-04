@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using UnifiedBuds.Core.Bluetooth;
+using UnifiedBuds.Core.Diagnostics;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Bluetooth.Rfcomm;
 using Windows.Devices.Enumeration;
@@ -11,32 +12,40 @@ namespace UnifiedBuds.Platform.Windows;
 /// Bluetooth access on Windows via WinRT. Supports RFCOMM (Galaxy Buds). AirPods use L2CAP on a
 /// fixed PSM, which Windows does not expose to apps through a public API, so that is unsupported.
 ///
-/// <see cref="BluetoothDeviceInfo.Address"/> here carries the WinRT RFCOMM-service device id
-/// (not a MAC); <see cref="OpenChannelAsync"/> passes it straight back to RfcommDeviceService.
+/// Discovery enumerates *connected* Bluetooth devices and resolves their RFCOMM service on demand
+/// with <see cref="BluetoothCacheMode.Uncached"/> — mirroring GalaxyBudsClient's WinRT path. The
+/// earlier approach (a cached <c>RfcommServiceId.SerialPort</c> device selector) found nothing for
+/// Galaxy Buds, because they don't publish an SPP SDP record into the cache until it is queried.
+///
+/// <see cref="BluetoothDeviceInfo.Address"/> here carries the WinRT device id, which
+/// <see cref="OpenChannelAsync"/> passes back to <c>BluetoothDevice.FromIdAsync</c>.
 /// </summary>
 [SupportedOSPlatform("windows10.0.17763.0")]
 public sealed class WindowsBluetoothBackend : IBluetoothBackend
 {
+    // Galaxy Buds expose their control channel over the standard Serial Port Profile UUID.
+    private static readonly Guid SppServiceUuid = Guid.Parse("00001101-0000-1000-8000-00805F9B34FB");
+
     public async Task<IReadOnlyList<BluetoothDeviceInfo>> ScanConnectedAsync(CancellationToken ct = default)
     {
-        var selector = RfcommDeviceService.GetDeviceSelector(RfcommServiceId.SerialPort);
+        var selector = BluetoothDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected);
         var found = await DeviceInformation.FindAllAsync(selector).AsTask(ct).ConfigureAwait(false);
+        Diag.Write($"Windows: {found.Count} connected Bluetooth device(s) enumerated.");
 
         var devices = new List<BluetoothDeviceInfo>();
         foreach (var info in found)
         {
-            RfcommDeviceService? service = null;
+            BluetoothDevice? device;
             try
             {
-                service = await RfcommDeviceService.FromIdAsync(info.Id).AsTask(ct).ConfigureAwait(false);
+                device = await BluetoothDevice.FromIdAsync(info.Id).AsTask(ct).ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                continue; // service unavailable / access denied
+                Diag.Write($"Windows: FromIdAsync failed for '{info.Name}'", ex);
+                continue;
             }
-
-            var device = service?.Device;
-            if (device is null || device.ConnectionStatus != BluetoothConnectionStatus.Connected)
+            if (device is null)
                 continue;
 
             devices.Add(new BluetoothDeviceInfo(info.Id, device.Name ?? info.Name, "Bluetooth"));
@@ -47,9 +56,20 @@ public sealed class WindowsBluetoothBackend : IBluetoothBackend
 
     public async Task<IBluetoothChannel> OpenChannelAsync(string address, CancellationToken ct = default)
     {
-        var service = await RfcommDeviceService.FromIdAsync(address).AsTask(ct).ConfigureAwait(false)
-                      ?? throw new IOException($"Could not open RFCOMM service for '{address}'.");
+        var device = await BluetoothDevice.FromIdAsync(address).AsTask(ct).ConfigureAwait(false)
+                     ?? throw new IOException($"Could not open Bluetooth device '{address}'.");
 
+        // Uncached so an SPP server that was not active at pairing time is still discovered.
+        var rfcomm = await device
+            .GetRfcommServicesForIdAsync(RfcommServiceId.FromUuid(SppServiceUuid), BluetoothCacheMode.Uncached)
+            .AsTask(ct).ConfigureAwait(false);
+
+        if (rfcomm.Services.Count == 0)
+            throw new IOException(
+                $"'{device.Name}' exposes no RFCOMM Serial Port service (UUID 0x1101). " +
+                "Make sure the earbuds are connected in Windows Bluetooth settings.");
+
+        var service = rfcomm.Services[0];
         var socket = new StreamSocket();
         try
         {
