@@ -87,6 +87,40 @@ Preamble(0xFE) | Type(1) | Size(1) | MsgId(1) | Payload | CRC16(2, LE) | Postamb
 
 ---
 
+## Auto-connect — BLE advertisements (case-open detection)
+
+Auto-connect ("case opened → offer to connect", like the native ecosystems) does **not** use the
+RFCOMM/L2CAP data channel. It passively scans **BLE advertisements** the earbuds broadcast.
+
+### Apple — Proximity Pairing — CONFIRMED (furiousMAC `messages/proximity_pairing.md`)
+- Apple manufacturer company id **0x004C**, message type **0x07** (27-byte payload).
+- Field order: `[0]` type 0x07 · `[1]` length · `[2]` 0x01 · `[3..4]` device model · `[5]` status ·
+  `[6]` battery (**hi nibble = right, lo nibble = left**, units of 10%) · `[7]` charging flags +
+  case battery (lo nibble, units of 10%) · `[8]` **lid-open counter** · `[9]` color · `[10]` 0x00 ·
+  `[11..26]` encrypted payload.
+- Decoded in `AppleProximityParser`: model, L/R/case battery (nibble `0x0F` → unknown/null), and the
+  lid-open counter. **Not decoded (sources conflict, so gated OFF):** the status/charging bit
+  meanings and the left/right "primary pod" swap.
+- Only model `0x0E20` (AirPods Pro) appears verbatim in the source; other model ids vary between
+  community tables, so unknown ids fall back to the generic name "AirPods".
+
+### Samsung — Galaxy Buds — detection only
+- Samsung manufacturer company id **0x0075**. Payload is proprietary and **obfuscated** (community
+  "seuil" project: header + rotating checksum + account XOR seed + obfuscated LTV block). No
+  verified byte-level decode for battery/lid exists, so `SamsungProximityParser` only **confirms
+  presence** of a Galaxy Buds advertisement — enough to trigger the prompt — and gates all field
+  parsing until a verified source or on-device capture is available.
+
+### Trigger logic — `ProximityScanService` (tested)
+- Fires only on a **fresh** event: Apple → lid-open counter changed; either brand → a device that
+  just appeared, or reappeared after a re-arm window of silence (default 30 s). Steady advertising
+  does not re-fire. Adverts weaker than an RSSI threshold (default −70 dBm) are ignored so only
+  nearby buds trigger it. Fully unit-tested with a fake watcher + injected clock.
+- Watchers: Linux `LinuxBleAdvertisementWatcher` (BlueZ LE discovery + ObjectManager poll),
+  Windows `WindowsBleAdvertisementWatcher` (`BluetoothLEAdvertisementWatcher`), macOS placeholder
+  (CoreBluetooth binding not written yet). Watcher I/O is Linux/Windows-only at runtime and not
+  exercised in headless CI; the parsing + trigger logic it feeds is.
+
 ## What's left
 
 - **Galaxy: battery + set/read noise control DONE** (confirmed & wired). Remaining: the extended
