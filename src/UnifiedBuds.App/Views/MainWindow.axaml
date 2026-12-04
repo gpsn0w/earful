@@ -8,6 +8,8 @@
         WindowStartupLocation="CenterScreen"
         Title="UnifiedBuds">
 
+  <Grid>
+
   <DockPanel>
 
     <Border DockPanel.Dock="Top" Padding="20,16" Background="#1f6feb">
@@ -115,5 +117,29 @@
     </ScrollViewer>
 
   </DockPanel>
+
+    <!-- Auto-connect pop-up: shown when a case-open BLE advertisement is detected nearby -->
+    <Border IsVisible="{Binding HasConnectPrompt}" Background="#66000000">
+      <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28"
+              Width="360" CornerRadius="18" Padding="22"
+              Background="{DynamicResource ThemeBackgroundBrush}"
+              BorderBrush="#30808080" BorderThickness="1">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Case opened nearby" FontSize="12" Foreground="Gray"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding PromptName}" FontSize="19" FontWeight="SemiBold"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding PromptDetail}" FontSize="13" Foreground="Gray"
+                     HorizontalAlignment="Center" />
+          <Button Content="Connect" Command="{Binding ConnectPromptCommand}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Background="#1f6feb" Foreground="White" Margin="0,8,0,0" />
+          <Button Content="Not now" Command="{Binding DismissPromptCommand}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Border>
+
+  </Grid>
 
 </Window>
