@@ -54,7 +54,7 @@ public sealed class MockBleAdvertisementWatcher : IBleAdvertisementWatcher
         payload[8] = 0x01;                     // lid-open counter
 
         return new BleAdvertisement(
-            "AA:BB:CC:DD:EE:FF", "AirPods Pro", rssi: -45,
+            "AA:BB:CC:DD:EE:FF", "AirPods Pro", -45,
             new Dictionary<ushort, byte[]> { [AppleProximityParser.AppleCompanyId] = payload });
     }
 }
