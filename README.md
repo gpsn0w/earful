@@ -1,4 +1,6 @@
-# UnifiedBuds
+# EarFul
+
+*(also released under the name **blun0w** — same project, both names are ours)*
 
 Cross-platform (Windows / macOS / Linux) companion app for **Apple AirPods** and **Samsung Galaxy Buds** — one consistent UI to control the earbuds that normally only have a full companion app on their "home" OS.
 
@@ -16,7 +18,15 @@ Cross-platform (Windows / macOS / Linux) companion app for **Apple AirPods** and
 
 ## Status
 
-🚧 Early scaffold. MVP target: **battery + noise control for both AirPods and Galaxy Buds**, starting on Linux/Windows (easier BT access) then macOS.
+🚧 Early but working. Galaxy Buds connect over RFCOMM/SPP on every OS (battery + noise control + EQ). AirPods use L2CAP, which **Windows does not expose to apps** — so on Windows EarFul shows AirPods **battery only** (read from the Bluetooth LE advertisement), with noise control/EQ disabled and clearly marked. The app also auto-detects a nearby case-open over BLE and offers to connect, like the native ecosystems.
+
+## Download
+
+Grab the latest installers from the [**Releases**](https://github.com/gpsn0w/earful/releases) page:
+
+- **Windows** — `EarFul-<version>-win-x64.exe` (self-contained, no .NET needed)
+- **Linux** — `EarFul-<version>-linux-x64.deb` / `.rpm`
+- **macOS** — `EarFul-<version>-osx-x64.dmg` (Intel build; runs on Apple Silicon via Rosetta)
 
 ## Prior art we build on / credit
 
@@ -37,15 +47,15 @@ Requires the .NET 8 SDK (`brew install --cask dotnet-sdk` on macOS, or https://d
 ```bash
 dotnet restore
 dotnet build
-dotnet run --project src/UnifiedBuds.App
+dotnet run --project src/EarFul.App
 ```
 
 ## Layout
 
 ```
 src/
-  UnifiedBuds.Core/        # device models, protocol logic, EQ — no UI, no platform code
-  UnifiedBuds.App/         # Avalonia UI (views + viewmodels)
+  EarFul.Core/        # device models, protocol logic, EQ — no UI, no platform code
+  EarFul.App/         # Avalonia UI (views + viewmodels)
 docs/
   ARCHITECTURE.md
   PROTOCOLS.md             # notes on AAP + Galaxy Buds protocol

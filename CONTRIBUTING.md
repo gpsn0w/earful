@@ -4,7 +4,7 @@ Thanks for wanting to help! This is an early open-source project.
 
 ## Ground rules
 
-- **Core logic stays platform-agnostic.** Anything platform-specific (Bluetooth, OS APIs) lives behind an interface in `UnifiedBuds.Core` and is implemented per-platform.
+- **Core logic stays platform-agnostic.** Anything platform-specific (Bluetooth, OS APIs) lives behind an interface in `EarFul.Core` and is implemented per-platform.
 - **Protocols are reverse-engineered.** When adding protocol knowledge, document it in `docs/PROTOCOLS.md` with a source, and never copy GPL/other-licensed code into this MIT repo without checking compatibility.
 - **No proprietary claims.** We do not ship Apple/Samsung code or firmware.
 

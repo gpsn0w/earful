@@ -36,18 +36,18 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish single-file exe
         run: >
-          dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
+          dotnet publish src/EarFul.App/EarFul.App.csproj
           -c Release -r win-x64 -f net8.0-windows10.0.19041.0
           --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -o out/win
       - name: Name the artifact
         shell: bash
-        run: cp out/win/UnifiedBuds.App.exe "UnifiedBuds-${{ needs.version.outputs.version }}-win-x64.exe"
+        run: cp out/win/EarFul.App.exe "EarFul-${{ needs.version.outputs.version }}-win-x64.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: UnifiedBuds-*-win-x64.exe
+          path: EarFul-*-win-x64.exe
 
   linux:
     needs: version
@@ -59,7 +59,7 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish (self-contained)
         run: >
-          dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
+          dotnet publish src/EarFul.App/EarFul.App.csproj
           -c Release -r linux-x64 -f net8.0 --self-contained true -o out/linux
       - name: Install nfpm
         run: |
@@ -69,14 +69,14 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          nfpm package -p deb -f packaging/nfpm.yaml -t "UnifiedBuds-${VERSION}-linux-x64.deb"
-          nfpm package -p rpm -f packaging/nfpm.yaml -t "UnifiedBuds-${VERSION}-linux-x64.rpm"
+          nfpm package -p deb -f packaging/nfpm.yaml -t "EarFul-${VERSION}-linux-x64.deb"
+          nfpm package -p rpm -f packaging/nfpm.yaml -t "EarFul-${VERSION}-linux-x64.rpm"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
           path: |
-            UnifiedBuds-*-linux-x64.deb
-            UnifiedBuds-*-linux-x64.rpm
+            EarFul-*-linux-x64.deb
+            EarFul-*-linux-x64.rpm
 
   macos:
     needs: version
@@ -90,26 +90,26 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish (self-contained, x64)
         run: >
-          dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
+          dotnet publish src/EarFul.App/EarFul.App.csproj
           -c Release -r osx-x64 -f net8.0 --self-contained true -o out/osx
       - name: Build .app bundle and .dmg
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          APP="UnifiedBuds.app"
+          APP="EarFul.app"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp -R out/osx/* "$APP/Contents/MacOS/"
           sed "s/__VERSION__/${VERSION}/g" packaging/Info.plist > "$APP/Contents/Info.plist"
-          chmod +x "$APP/Contents/MacOS/UnifiedBuds.App"
+          chmod +x "$APP/Contents/MacOS/EarFul.App"
           mkdir -p dmgroot
           cp -R "$APP" dmgroot/
           ln -s /Applications dmgroot/Applications
-          hdiutil create -volname UnifiedBuds -srcfolder dmgroot -ov -format UDZO \
-            "UnifiedBuds-${VERSION}-osx-x64.dmg"
+          hdiutil create -volname EarFul -srcfolder dmgroot -ov -format UDZO \
+            "EarFul-${VERSION}-osx-x64.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: UnifiedBuds-*-osx-x64.dmg
+          path: EarFul-*-osx-x64.dmg
 
   release:
     if: github.ref_type == 'tag'

@@ -2,12 +2,12 @@
 
 ```
 ┌─────────────────────────────┐
-│       UnifiedBuds.App        │   Avalonia UI (views + viewmodels)
+│       EarFul.App        │   Avalonia UI (views + viewmodels)
 │   (Win / macOS / Linux)      │
 └──────────────┬──────────────┘
                │ depends on interfaces only
 ┌──────────────▼──────────────┐
-│      UnifiedBuds.Core        │   platform-agnostic
+│      EarFul.Core        │   platform-agnostic
 │  Devices/   IBudsDevice      │     unified device model
 │  Audio/     EqualizerProfile │     EQ
 │  Bluetooth/ IBluetoothBackend│     BT abstraction (no OS code here)

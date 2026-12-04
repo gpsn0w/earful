@@ -1,6 +1,6 @@
 # nFPM config — builds the .deb and .rpm from the self-contained Linux publish.
 # VERSION is supplied via the environment by the release workflow.
-name: unifiedbuds
+name: earful
 arch: amd64
 platform: linux
 version: ${VERSION}
@@ -11,17 +11,17 @@ description: |
   Cross-platform companion for AirPods & Galaxy Buds.
   Battery, noise control, software EQ, and case-open auto-connect across OSes.
 vendor: gpsn0w
-homepage: https://github.com/gpsn0w/unified-buds
+homepage: https://github.com/gpsn0w/earful
 license: MIT
 contents:
   # The whole self-contained publish output.
   - src: ./out/linux
-    dst: /usr/lib/unifiedbuds
+    dst: /usr/lib/earful
     type: tree
   # Desktop launcher.
-  - src: ./packaging/unifiedbuds.desktop
-    dst: /usr/share/applications/unifiedbuds.desktop
+  - src: ./packaging/earful.desktop
+    dst: /usr/share/applications/earful.desktop
   # Convenience launcher on PATH.
-  - src: /usr/lib/unifiedbuds/UnifiedBuds.App
-    dst: /usr/bin/unifiedbuds
+  - src: /usr/lib/earful/EarFul.App
+    dst: /usr/bin/earful
     type: symlink

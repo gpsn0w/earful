@@ -40,4 +40,4 @@ jobs:
       # WinRT backend project (kept out of the .sln). Building the App csproj directly verifies
       # that the Windows RFCOMM + BLE code compiles.
       - name: Build App (incl. Windows backend)
-        run: dotnet build src/UnifiedBuds.App/UnifiedBuds.App.csproj --configuration Release
+        run: dotnet build src/EarFul.App/EarFul.App.csproj --configuration Release
