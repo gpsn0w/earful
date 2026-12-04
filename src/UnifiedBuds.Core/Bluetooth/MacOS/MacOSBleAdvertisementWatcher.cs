@@ -12,7 +12,10 @@ namespace UnifiedBuds.Core.Bluetooth.MacOS;
 [SupportedOSPlatform("macos")]
 public sealed class MacOSBleAdvertisementWatcher : IBleAdvertisementWatcher
 {
+    // Required by the interface; never raised until CoreBluetooth support is implemented.
+#pragma warning disable CS0067
     public event EventHandler<BleAdvertisement>? Received;
+#pragma warning restore CS0067
 
     public Task StartAsync(CancellationToken ct = default)
         => throw new PlatformNotSupportedException(
