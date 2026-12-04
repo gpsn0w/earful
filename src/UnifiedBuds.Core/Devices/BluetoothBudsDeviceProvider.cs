@@ -8,11 +8,22 @@ namespace UnifiedBuds.Core.Devices;
 /// per family (L2CAP for AirPods, RFCOMM for Galaxy Buds) and returns live <see cref="IBudsDevice"/>s.
 /// A device that fails to open (not paired, no permission, wrong channel…) is skipped.
 /// </summary>
-public sealed class BluetoothBudsDeviceProvider : IBudsDeviceProvider
+public sealed class BluetoothBudsDeviceProvider : IBudsDeviceProvider, IBudsConnector
 {
     private readonly IBluetoothBackend _backend;
 
     public BluetoothBudsDeviceProvider(IBluetoothBackend backend) => _backend = backend;
+
+    /// <summary>Connects to the paired earbuds of the given kind by scanning the backend and
+    /// opening the data channel to the first device that classifies as that family.</summary>
+    public async Task<IBudsDevice?> ConnectAsync(BudsKind kind, CancellationToken ct = default)
+    {
+        var infos = await _backend.ScanConnectedAsync(ct).ConfigureAwait(false);
+        foreach (var info in infos)
+            if (DeviceClassifier.Classify(info.Name, info.Vendor) == kind)
+                return await CreateAsync(info, ct).ConfigureAwait(false);
+        return null;
+    }
 
     public async Task<IReadOnlyList<IBudsDevice>> GetDevicesAsync(CancellationToken ct = default)
     {

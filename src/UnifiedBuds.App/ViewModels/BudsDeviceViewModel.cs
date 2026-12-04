@@ -44,6 +44,8 @@ public sealed class BudsDeviceViewModel : ViewModelBase
     }
 
     public string ModelName => _device.ModelName;
+    public string Address => _device.Address;
+    public BudsKind Kind => _device.Kind;
 
     public string KindLabel => _device.Kind switch
     {

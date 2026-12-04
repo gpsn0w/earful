@@ -16,6 +16,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private bool _hasConnectPrompt;
     private string _promptName = "";
     private string _promptDetail = "";
+    private BudsKind? _pendingKind;
 
     public MainWindowViewModel() : this(new MockBudsDeviceProvider()) { }
 
@@ -31,7 +32,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         _post = post ?? (a => Dispatcher.UIThread.Post(a));
 
         Devices = new ObservableCollection<BudsDeviceViewModel>();
-        ConnectPromptCommand = new RelayCommand(_ => AcceptPrompt());
+        ConnectPromptCommand = new RelayCommand(_ => _ = AcceptPromptAsync());
         DismissPromptCommand = new RelayCommand(_ => HasConnectPrompt = false);
 
         if (_proximity is not null)
@@ -89,6 +90,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>Shows the "case opened — connect?" pop-up for a detected pair. UI-thread only.</summary>
     public void ShowConnectPrompt(EarbudsProximityEventArgs e)
     {
+        _pendingKind = e.Vendor == ProximityVendor.Apple ? BudsKind.AirPods : BudsKind.GalaxyBuds;
         PromptName = e.ModelName
             ?? (e.Vendor == ProximityVendor.Apple ? "AirPods" : "Galaxy Buds");
         PromptDetail = BuildDetail(e);
@@ -104,12 +106,30 @@ public sealed class MainWindowViewModel : ViewModelBase
         return parts.Count > 0 ? string.Join("  ·  ", parts) : "Nearby · tap to connect";
     }
 
-    private void AcceptPrompt()
+    // Opens the real data channel to the detected pair (RFCOMM/L2CAP via the connector) and adds
+    // it to the list. If a device of that kind is already connected, there is nothing to do.
+    private async Task AcceptPromptAsync()
     {
-        // Connecting over the data channel is the backend's job; here we dismiss the prompt and
-        // refresh the device list so a newly connected pair shows up.
         HasConnectPrompt = false;
-        _ = LoadAsync();
+
+        if (_provider is not IBudsConnector connector || _pendingKind is not { } kind)
+            return;
+        if (Devices.Any(d => d.Kind == kind))
+            return; // already connected and shown
+
+        try
+        {
+            var device = await connector.ConnectAsync(kind);
+            if (device is not null && Devices.All(d => d.Address != device.Address))
+            {
+                Devices.Add(new BudsDeviceViewModel(device));
+                OnPropertyChanged(nameof(HasNoDevices));
+            }
+        }
+        catch
+        {
+            // Connect failed (not paired, no permission, out of range…) — leave the list as-is.
+        }
     }
 
     public async Task LoadAsync()

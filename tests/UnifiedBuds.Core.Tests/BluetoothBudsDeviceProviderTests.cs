@@ -52,6 +52,39 @@ public class BluetoothBudsDeviceProviderTests
         Assert.Empty(devices);
     }
 
+    [Fact]
+    public async Task ConnectAsync_OpensMatchingFamily()
+    {
+        var backend = new FakeBackend(new[]
+        {
+            new BluetoothDeviceInfo("00:11:22:33:44:55", "AirPods Pro 2", null),
+            new BluetoothDeviceInfo("66:77:88:99:AA:BB", "Galaxy Buds2 Pro", null),
+        });
+
+        var provider = new BluetoothBudsDeviceProvider(backend);
+
+        var airpods = await provider.ConnectAsync(BudsKind.AirPods);
+        Assert.NotNull(airpods);
+        Assert.Equal(BudsKind.AirPods, airpods!.Kind);
+        Assert.NotNull(backend.LastL2cap); // opened the AAP L2CAP channel
+
+        var galaxy = await provider.ConnectAsync(BudsKind.GalaxyBuds);
+        Assert.NotNull(galaxy);
+        Assert.Equal(BudsKind.GalaxyBuds, galaxy!.Kind);
+        Assert.NotNull(backend.LastRfcomm); // opened the RFCOMM channel
+    }
+
+    [Fact]
+    public async Task ConnectAsync_ReturnsNull_WhenNoMatch()
+    {
+        var backend = new FakeBackend(new[]
+        {
+            new BluetoothDeviceInfo("CC:DD:EE:FF:00:11", "Random Speaker", null),
+        });
+
+        Assert.Null(await new BluetoothBudsDeviceProvider(backend).ConnectAsync(BudsKind.AirPods));
+    }
+
     // --- fakes ---
 
     private sealed class FakeBackend : IBluetoothBackend
