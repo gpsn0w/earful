@@ -25,3 +25,19 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build --configuration Release --verbosity normal
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # On Windows the App multi-targets net8.0 + net8.0-windows; the Windows TFM pulls in the
+      # WinRT backend project (kept out of the .sln). Building the App csproj directly verifies
+      # that the Windows RFCOMM + BLE code compiles.
+      - name: Build App (incl. Windows backend)
+        run: dotnet build src/UnifiedBuds.App/UnifiedBuds.App.csproj --configuration Release

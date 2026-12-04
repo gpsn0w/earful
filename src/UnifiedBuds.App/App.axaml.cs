@@ -6,6 +6,9 @@ using UnifiedBuds.App.Views;
 using UnifiedBuds.Core.Bluetooth.Ble;
 using UnifiedBuds.Core.Bluetooth.Linux;
 using UnifiedBuds.Core.Devices;
+#if WINDOWS
+using UnifiedBuds.Platform.Windows;
+#endif
 
 namespace UnifiedBuds.App;
 
@@ -27,18 +30,30 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Real Bluetooth scanning exists only on Linux so far; elsewhere fall back to sample devices
-    // so the UI is still usable until Windows/macOS backends land.
+    // Real data-channel Bluetooth works on Windows (WinRT RFCOMM, Galaxy Buds) and Linux (BlueZ).
+    // macOS has no backend yet, so it falls back to sample devices to keep the UI usable.
     private static IBudsDeviceProvider CreateDeviceProvider()
-        => OperatingSystem.IsLinux()
+    {
+#if WINDOWS
+        if (OperatingSystem.IsWindows())
+            return new BluetoothBudsDeviceProvider(new WindowsBluetoothBackend());
+#endif
+        return OperatingSystem.IsLinux()
             ? new BluetoothBudsDeviceProvider(new LinuxBluetoothBackend())
             : new MockBudsDeviceProvider();
+    }
 
-    // Real BLE advertisement scanning (for the case-open auto-connect pop-up) works on Linux via
-    // BlueZ; elsewhere use the mock watcher so the pop-up is still demoable until the Windows/macOS
-    // watchers are wired in.
+    // Real BLE advertisement scanning (for the case-open auto-connect pop-up) works on Windows
+    // (BluetoothLEAdvertisementWatcher) and Linux (BlueZ); elsewhere the mock watcher keeps the
+    // pop-up demoable until a macOS CoreBluetooth watcher lands.
     private static IBleAdvertisementWatcher CreateBleWatcher()
-        => OperatingSystem.IsLinux()
+    {
+#if WINDOWS
+        if (OperatingSystem.IsWindows())
+            return new WindowsBleAdvertisementWatcher();
+#endif
+        return OperatingSystem.IsLinux()
             ? new LinuxBleAdvertisementWatcher()
             : new MockBleAdvertisementWatcher();
+    }
 }
