@@ -19,6 +19,13 @@ public interface IBudsDevice
     BatteryStatus Battery { get; }
     NoiseControlMode NoiseControl { get; }
 
+    /// <summary>
+    /// True when a full data channel is open, so noise-control and EQ can actually be changed.
+    /// False for a battery-only view built from a BLE advertisement — e.g. AirPods on Windows,
+    /// where the L2CAP control channel is not available, but the battery is still broadcast.
+    /// </summary>
+    bool SupportsControl => true;
+
     event EventHandler? StateChanged;
 
     Task RefreshAsync(CancellationToken ct = default);

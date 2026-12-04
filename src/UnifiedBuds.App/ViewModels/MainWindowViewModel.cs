@@ -18,6 +18,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private string _promptName = "";
     private string _promptDetail = "";
     private BudsKind? _pendingKind;
+    private EarbudsProximityEventArgs? _pendingProximity;
 
     public MainWindowViewModel() : this(new MockBudsDeviceProvider()) { }
 
@@ -104,6 +105,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public void ShowConnectPrompt(EarbudsProximityEventArgs e)
     {
         _pendingKind = e.Vendor == ProximityVendor.Apple ? BudsKind.AirPods : BudsKind.GalaxyBuds;
+        _pendingProximity = e;
         PromptName = e.ModelName
             ?? (e.Vendor == ProximityVendor.Apple ? "AirPods" : "Galaxy Buds");
         PromptDetail = BuildDetail(e);
@@ -136,20 +138,55 @@ public sealed class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        IBudsDevice? device = null;
         try
         {
-            var device = await connector.ConnectAsync(kind);
-            if (device is not null && Devices.All(d => d.Address != device.Address))
+            device = await connector.ConnectAsync(kind);
+        }
+        catch (Exception ex)
+        {
+            // Connect failed (not paired, no permission, out of range…).
+            Diag.Write("Connect failed", ex);
+        }
+
+        // The data channel opened — full control available.
+        if (device is not null)
+        {
+            if (Devices.All(d => d.Address != device.Address))
             {
                 Devices.Add(new BudsDeviceViewModel(device));
                 OnPropertyChanged(nameof(HasNoDevices));
             }
+            return;
         }
-        catch (Exception ex)
+
+        // No data channel (e.g. AirPods on Windows — L2CAP is not exposed). If the BLE advert
+        // carried a battery level, still show the buds as a battery-only card instead of nothing.
+        AddBatteryOnlyFromAdvert(kind);
+    }
+
+    // Falls back to a read-only, battery-only card from the last proximity advert when the data
+    // channel could not be opened. Only meaningful when the advert actually carried a battery
+    // (Apple's does; Samsung's is obfuscated), so with no battery it adds nothing.
+    private void AddBatteryOnlyFromAdvert(BudsKind kind)
+    {
+        if (_pendingProximity is not { } p ||
+            (p.LeftBattery ?? p.RightBattery ?? p.CaseBattery) is null)
         {
-            // Connect failed (not paired, no permission, out of range…) — leave the list as-is.
-            Diag.Write("Connect failed", ex);
+            Diag.Write($"{kind}: no data channel and no battery in the advert — nothing to show.");
+            return;
         }
+
+        if (Devices.Any(d => d.Address == p.Address))
+            return;
+
+        var battery = new BatteryStatus(p.LeftBattery, p.RightBattery, p.CaseBattery);
+        var device = new BleBatteryBudsDevice(
+            kind, p.ModelName ?? (kind == BudsKind.AirPods ? "AirPods" : "Galaxy Buds"), p.Address, battery);
+
+        Diag.Write($"{device.ModelName}: showing battery from BLE advert (no control channel on this OS).");
+        Devices.Add(new BudsDeviceViewModel(device));
+        OnPropertyChanged(nameof(HasNoDevices));
     }
 
     public async Task LoadAsync()

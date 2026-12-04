@@ -57,6 +57,10 @@
                             VerticalAlignment="Center">
                       <TextBlock Text="{Binding KindLabel}" FontSize="11" />
                     </Border>
+                    <Border Background="#33b07d18" CornerRadius="6" Padding="8,2"
+                            VerticalAlignment="Center" IsVisible="{Binding IsBatteryOnly}">
+                      <TextBlock Text="Battery only" FontSize="11" Foreground="#d08a00" />
+                    </Border>
                   </StackPanel>
 
                   <!-- Battery -->
@@ -75,8 +79,13 @@
                     </StackPanel>
                   </StackPanel>
 
+                  <!-- Why control is unavailable (battery-only BLE card, e.g. AirPods on Windows) -->
+                  <TextBlock IsVisible="{Binding IsBatteryOnly}"
+                             Text="Battery from Bluetooth LE. Noise control and EQ need the data channel, which this OS does not expose for these earbuds."
+                             FontSize="11" Foreground="#d08a00" TextWrapping="Wrap" />
+
                   <!-- Noise control -->
-                  <StackPanel Spacing="6">
+                  <StackPanel Spacing="6" IsEnabled="{Binding SupportsControl}">
                     <TextBlock Text="Noise control" FontSize="12" Foreground="Gray" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Button Content="Off"
@@ -93,7 +102,7 @@
                   </StackPanel>
 
                   <!-- Equalizer -->
-                  <StackPanel Spacing="6">
+                  <StackPanel Spacing="6" IsEnabled="{Binding SupportsControl}">
                     <TextBlock Text="Equalizer" FontSize="12" Foreground="Gray" />
                     <ItemsControl ItemsSource="{Binding Bands}">
                       <ItemsControl.ItemTemplate>

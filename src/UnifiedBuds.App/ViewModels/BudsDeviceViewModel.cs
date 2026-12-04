@@ -47,6 +47,10 @@ public sealed class BudsDeviceViewModel : ViewModelBase
     public string Address => _device.Address;
     public BudsKind Kind => _device.Kind;
 
+    /// <summary>True when ANC/EQ can actually be changed; false for a battery-only BLE card.</summary>
+    public bool SupportsControl => _device.SupportsControl;
+    public bool IsBatteryOnly => !_device.SupportsControl;
+
     public string KindLabel => _device.Kind switch
     {
         BudsKind.AirPods => "Apple",
