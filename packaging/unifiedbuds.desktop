@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=UnifiedBuds
+GenericName=Earbuds companion
+Comment=AirPods & Galaxy Buds — battery, noise control, EQ, auto-connect
+Exec=/usr/bin/unifiedbuds
+Terminal=false
+Categories=Audio;AudioVideo;Utility;
+Keywords=airpods;galaxy;buds;bluetooth;earbuds;

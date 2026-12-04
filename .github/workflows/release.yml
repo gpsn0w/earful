@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number, e.g. 0.1.0'
+        default: '0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish single-file exe
+        run: >
+          dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
+          -c Release -r win-x64 -f net8.0-windows10.0.19041.0
+          --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o out/win
+      - name: Name the artifact
+        shell: bash
+        run: cp out/win/UnifiedBuds.App.exe "UnifiedBuds-${{ needs.version.outputs.version }}-win-x64.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: UnifiedBuds-*-win-x64.exe
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish (self-contained)
+        run: >
+          dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
+          -c Release -r linux-x64 --self-contained true -o out/linux
+      - name: Install nfpm
+        run: |
+          curl -sL https://github.com/goreleaser/nfpm/releases/download/v2.41.3/nfpm_2.41.3_Linux_x86_64.tar.gz \
+            | sudo tar xz -C /usr/local/bin nfpm
+      - name: Build .deb and .rpm
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          nfpm package -p deb -f packaging/nfpm.yaml -t "UnifiedBuds-${VERSION}-linux-x64.deb"
+          nfpm package -p rpm -f packaging/nfpm.yaml -t "UnifiedBuds-${VERSION}-linux-x64.rpm"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            UnifiedBuds-*-linux-x64.deb
+            UnifiedBuds-*-linux-x64.rpm
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish (self-contained, arm64)
+        run: >
+          dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
+          -c Release -r osx-arm64 --self-contained true -o out/osx
+      - name: Build .app bundle and .dmg
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          APP="UnifiedBuds.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -R out/osx/* "$APP/Contents/MacOS/"
+          sed "s/__VERSION__/${VERSION}/g" packaging/Info.plist > "$APP/Contents/Info.plist"
+          chmod +x "$APP/Contents/MacOS/UnifiedBuds.App"
+          mkdir -p dmgroot
+          cp -R "$APP" dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname UnifiedBuds -srcfolder dmgroot -ov -format UDZO \
+            "UnifiedBuds-${VERSION}-osx-arm64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: UnifiedBuds-*-osx-arm64.dmg
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [version, windows, linux, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*
+          generate_release_notes: true
