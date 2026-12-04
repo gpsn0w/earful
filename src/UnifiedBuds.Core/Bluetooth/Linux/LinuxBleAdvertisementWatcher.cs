@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using Tmds.DBus;
 using UnifiedBuds.Core.Bluetooth.Ble;
+using UnifiedBuds.Core.Diagnostics;
 
 namespace UnifiedBuds.Core.Bluetooth.Linux;
 
@@ -43,6 +44,7 @@ public sealed class LinuxBleAdvertisementWatcher : IBleAdvertisementWatcher
             ["DuplicateData"] = true,
         }).ConfigureAwait(false);
         await _adapter.StartDiscoveryAsync().ConfigureAwait(false);
+        Diag.Write("Linux BLE discovery started (BlueZ).");
 
         _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _loop = Task.Run(() => PollLoopAsync(_cts.Token));

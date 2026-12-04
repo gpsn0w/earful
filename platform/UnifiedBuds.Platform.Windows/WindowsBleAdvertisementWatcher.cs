@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using UnifiedBuds.Core.Bluetooth.Ble;
+using UnifiedBuds.Core.Diagnostics;
 using Windows.Devices.Bluetooth.Advertisement;
 using Windows.Storage.Streams;
 
@@ -27,6 +28,7 @@ public sealed class WindowsBleAdvertisementWatcher : IBleAdvertisementWatcher
     {
         if (_watcher.Status != BluetoothLEAdvertisementWatcherStatus.Started)
             _watcher.Start();
+        Diag.Write("Windows BLE advertisement watcher started.");
         return Task.CompletedTask;
     }
 

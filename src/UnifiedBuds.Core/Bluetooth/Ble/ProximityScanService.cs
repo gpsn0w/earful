@@ -1,3 +1,5 @@
+using UnifiedBuds.Core.Diagnostics;
+
 namespace UnifiedBuds.Core.Bluetooth.Ble;
 
 public enum ProximityVendor { Apple, Samsung }
@@ -129,6 +131,8 @@ public sealed class ProximityScanService
 
     private void Raise(EarbudsProximityEventArgs args, bool justOpened)
     {
+        Diag.Write($"BLE: {args.Vendor} advert from {args.Address} (RSSI {args.Rssi})" +
+                   (justOpened ? " → case-open, prompting" : " (ignored, not a fresh open)"));
         if (justOpened)
             EarbudsDetected?.Invoke(this, args);
     }

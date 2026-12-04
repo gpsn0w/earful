@@ -1,4 +1,5 @@
 using UnifiedBuds.Core.Bluetooth;
+using UnifiedBuds.Core.Diagnostics;
 using UnifiedBuds.Core.Protocols.AirPods;
 
 namespace UnifiedBuds.Core.Devices;
@@ -18,10 +19,27 @@ public sealed class BluetoothBudsDeviceProvider : IBudsDeviceProvider, IBudsConn
     /// opening the data channel to the first device that classifies as that family.</summary>
     public async Task<IBudsDevice?> ConnectAsync(BudsKind kind, CancellationToken ct = default)
     {
+        Diag.Write($"Connect requested for {kind}; scanning connected devices…");
         var infos = await _backend.ScanConnectedAsync(ct).ConfigureAwait(false);
         foreach (var info in infos)
-            if (DeviceClassifier.Classify(info.Name, info.Vendor) == kind)
-                return await CreateAsync(info, ct).ConfigureAwait(false);
+        {
+            if (DeviceClassifier.Classify(info.Name, info.Vendor) != kind)
+                continue;
+            try
+            {
+                var device = await CreateAsync(info, ct).ConfigureAwait(false);
+                Diag.Write($"Connected to {info.Name} ({info.Address}).");
+                return device;
+            }
+            catch (Exception ex)
+            {
+                Diag.Write($"Failed to open {info.Name} ({info.Address})", ex);
+                return null;
+            }
+        }
+
+        Diag.Write($"No connected {kind} device found to attach to. " +
+                   "(The app attaches to earbuds already connected in the OS; it does not pair them itself.)");
         return null;
     }
 
@@ -29,18 +47,28 @@ public sealed class BluetoothBudsDeviceProvider : IBudsDeviceProvider, IBudsConn
     {
         var result = new List<IBudsDevice>();
         var infos = await _backend.ScanConnectedAsync(ct).ConfigureAwait(false);
+        Diag.Write($"Scan found {infos.Count} connected Bluetooth device(s).");
 
         foreach (var info in infos)
         {
+            var kind = DeviceClassifier.Classify(info.Name, info.Vendor);
+            Diag.Write($"  • {info.Name} [{info.Address}] → {kind}");
+            if (kind == BudsKind.Unknown)
+                continue;
+
             try
             {
                 var device = await CreateAsync(info, ct).ConfigureAwait(false);
                 if (device is not null)
+                {
                     result.Add(device);
+                    Diag.Write($"    opened {kind} channel OK");
+                }
             }
-            catch
+            catch (Exception ex)
             {
                 // Couldn't open this one — skip it so one bad device doesn't fail the whole scan.
+                Diag.Write($"    open failed for {info.Name}", ex);
             }
         }
 

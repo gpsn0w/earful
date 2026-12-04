@@ -20,6 +20,19 @@
       </StackPanel>
     </Border>
 
+    <Expander DockPanel.Dock="Bottom" Header="Diagnostics" Margin="8,0,8,8" MaxHeight="220">
+      <ScrollViewer MaxHeight="180">
+        <ItemsControl ItemsSource="{Binding Log}" x:CompileBindings="False" Margin="4">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontFamily="Cascadia Code,Consolas,Menlo,monospace"
+                         FontSize="11" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Expander>
+
     <ScrollViewer>
       <StackPanel Margin="16" Spacing="16">
 

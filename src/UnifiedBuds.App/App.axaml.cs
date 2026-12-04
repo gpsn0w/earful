@@ -6,6 +6,7 @@ using UnifiedBuds.App.Views;
 using UnifiedBuds.Core.Bluetooth.Ble;
 using UnifiedBuds.Core.Bluetooth.Linux;
 using UnifiedBuds.Core.Devices;
+using UnifiedBuds.Core.Diagnostics;
 #if WINDOWS
 using UnifiedBuds.Platform.Windows;
 #endif
@@ -36,11 +37,20 @@ public partial class App : Application
     {
 #if WINDOWS
         if (OperatingSystem.IsWindows())
+        {
+            Diag.Write("Backend: Windows WinRT (RFCOMM). Galaxy Buds supported; AirPods L2CAP is not available on Windows.");
             return new BluetoothBudsDeviceProvider(new WindowsBluetoothBackend());
+        }
 #endif
-        return OperatingSystem.IsLinux()
-            ? new BluetoothBudsDeviceProvider(new LinuxBluetoothBackend())
-            : new MockBudsDeviceProvider();
+        if (OperatingSystem.IsLinux())
+        {
+            Diag.Write("Backend: Linux BlueZ.");
+            return new BluetoothBudsDeviceProvider(new LinuxBluetoothBackend());
+        }
+
+        Diag.Write("Backend: MOCK (sample devices). No real Bluetooth backend on this OS yet — " +
+                   "this is demo data, it will not control real earbuds.");
+        return new MockBudsDeviceProvider();
     }
 
     // Real BLE advertisement scanning (for the case-open auto-connect pop-up) works on Windows

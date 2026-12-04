@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using UnifiedBuds.App.Common;
 using UnifiedBuds.Core.Bluetooth.Ble;
 using UnifiedBuds.Core.Devices;
+using UnifiedBuds.Core.Diagnostics;
 
 namespace UnifiedBuds.App.ViewModels;
 
@@ -32,8 +33,17 @@ public sealed class MainWindowViewModel : ViewModelBase
         _post = post ?? (a => Dispatcher.UIThread.Post(a));
 
         Devices = new ObservableCollection<BudsDeviceViewModel>();
+        Log = new ObservableCollection<string>();
         ConnectPromptCommand = new RelayCommand(_ => _ = AcceptPromptAsync());
         DismissPromptCommand = new RelayCommand(_ => HasConnectPrompt = false);
+
+        foreach (var line in Diag.Recent)
+            Log.Add(line);
+        Diag.Message += line => _post(() =>
+        {
+            Log.Add(line);
+            while (Log.Count > 200) Log.RemoveAt(0);
+        });
 
         if (_proximity is not null)
         {
@@ -47,10 +57,13 @@ public sealed class MainWindowViewModel : ViewModelBase
     private async Task StartProximityAsync()
     {
         try { await _proximity!.StartAsync(); }
-        catch { /* no BLE adapter / no permission — just skip auto-connect */ }
+        catch (Exception ex) { Diag.Write("BLE watcher failed to start", ex); }
     }
 
     public ObservableCollection<BudsDeviceViewModel> Devices { get; }
+
+    /// <summary>On-screen diagnostics log (what the app scanned, why a connect failed, …).</summary>
+    public ObservableCollection<string> Log { get; }
 
     public bool IsLoading
     {
@@ -113,9 +126,15 @@ public sealed class MainWindowViewModel : ViewModelBase
         HasConnectPrompt = false;
 
         if (_provider is not IBudsConnector connector || _pendingKind is not { } kind)
+        {
+            Diag.Write("Connect pressed but this backend cannot connect on demand (mock/none).");
             return;
+        }
         if (Devices.Any(d => d.Kind == kind))
-            return; // already connected and shown
+        {
+            Diag.Write($"{kind} is already connected and shown; nothing to do.");
+            return;
+        }
 
         try
         {
@@ -126,9 +145,10 @@ public sealed class MainWindowViewModel : ViewModelBase
                 OnPropertyChanged(nameof(HasNoDevices));
             }
         }
-        catch
+        catch (Exception ex)
         {
             // Connect failed (not paired, no permission, out of range…) — leave the list as-is.
+            Diag.Write("Connect failed", ex);
         }
     }
 
@@ -143,9 +163,10 @@ public sealed class MainWindowViewModel : ViewModelBase
             foreach (var d in devices)
                 Devices.Add(new BudsDeviceViewModel(d));
         }
-        catch
+        catch (Exception ex)
         {
             // Scanning failed (no Bluetooth, no permission, no D-Bus…) — show the no-devices hint.
+            Diag.Write("Device scan failed", ex);
         }
 
         IsLoading = false;
