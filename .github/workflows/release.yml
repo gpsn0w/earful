@@ -60,7 +60,7 @@ jobs:
       - name: Publish (self-contained)
         run: >
           dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
-          -c Release -r linux-x64 --self-contained true -o out/linux
+          -c Release -r linux-x64 -f net8.0 --self-contained true -o out/linux
       - name: Install nfpm
         run: |
           curl -sL https://github.com/goreleaser/nfpm/releases/download/v2.41.3/nfpm_2.41.3_Linux_x86_64.tar.gz \
@@ -89,7 +89,7 @@ jobs:
       - name: Publish (self-contained, arm64)
         run: >
           dotnet publish src/UnifiedBuds.App/UnifiedBuds.App.csproj
-          -c Release -r osx-arm64 --self-contained true -o out/osx
+          -c Release -r osx-arm64 -f net8.0 --self-contained true -o out/osx
       - name: Build .app bundle and .dmg
         env:
           VERSION: ${{ needs.version.outputs.version }}
