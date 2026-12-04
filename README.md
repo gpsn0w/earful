@@ -26,7 +26,7 @@ Grab the latest installers from the [**Releases**](https://github.com/gpsn0w/ear
 
 - **Windows** — `EarFul-<version>-win-x64.exe` (self-contained, no .NET needed)
 - **Linux** — `EarFul-<version>-linux-x64.deb` / `.rpm`
-- **macOS** — `EarFul-<version>-osx-x64.dmg` (Intel build; runs on Apple Silicon via Rosetta)
+- **macOS** — `EarFul-<version>-osx-arm64.dmg` (Apple Silicon)
 
 ## Prior art we build on / credit
 
