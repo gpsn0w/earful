@@ -15,7 +15,10 @@ public sealed class MockBudsDeviceProvider : IBudsDeviceProvider, IBudsConnector
 
     public Task<IReadOnlyList<IBudsDevice>> GetDevicesAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<IBudsDevice> devices = new IBudsDevice[] { AirPods(), GalaxyBuds() };
+        // Start with only Galaxy Buds connected. The demo BLE watcher then advertises an AirPods
+        // "case opened" event, and pressing Connect on the pop-up actually adds the AirPods — so
+        // the whole detect → prompt → connect loop is visible, not a no-op.
+        IReadOnlyList<IBudsDevice> devices = new IBudsDevice[] { GalaxyBuds() };
         return Task.FromResult(devices);
     }
 
